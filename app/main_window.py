@@ -489,9 +489,11 @@ class MainWindow(QMainWindow):
     def _apply_stealth(self):
         t = THEMES.get(self._config.get("theme", "default"), THEMES["default"])
         sb_vis = t["show_sidebar"] and not self._stealth
-        tb_vis = not self._stealth
+        tb_vis = t.get("show_titlebar", True) and not self._stealth
         self.sidebar.setVisible(sb_vis)
         self._title_bar.setVisible(tb_vis)
+        self.chapter_list.setVisible(self._toc_visible and not self._stealth)
+        self.sidebar.btn_stealth.setChecked(self._stealth)
         self.reader.set_stealth_mode(self._stealth)
 
     def toggle_visible(self):
@@ -633,7 +635,7 @@ class MainWindow(QMainWindow):
 
     def _toggle_toc(self):
         self._toc_visible = not self._toc_visible
-        self.chapter_list.setVisible(self._toc_visible)
+        self.chapter_list.setVisible(self._toc_visible and not self._stealth)
         self.sidebar.btn_toc.setChecked(self._toc_visible)
         if self._toc_visible and self.book_manager.current_book:
             self.chapter_list.set_chapters(self.book_manager.current_book.chapters)

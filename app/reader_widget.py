@@ -272,5 +272,8 @@ class ReaderWidget(QWidget):
 
     def set_stealth_mode(self, active):
         self.text_browser.setAttribute(
-            Qt.WA_TransparentForMouseEvents, active
+            Qt.WA_TransparentForMouseEvents, False
         )
+
+        if active:
+            self.text_browser.setFocus(Qt.OtherFocusReason)
