@@ -378,6 +378,7 @@ class MainWindow(QMainWindow):
         body_layout.addWidget(content, 1)
         self._root_layout.addWidget(title)
         self._root_layout.addWidget(body, 1)
+        self._build_control_panel()
 
         self._root = root
         self._body = body
@@ -385,6 +386,59 @@ class MainWindow(QMainWindow):
         if self._config.get("stealth_mode", False):
             self._stealth = True
             self._apply_stealth()
+
+    def _build_control_panel(self):
+        self.control_panel = QWidget()
+        layout = QVBoxLayout(self.control_panel)
+        layout.setContentsMargins(10, 6, 10, 6)
+        settings = QHBoxLayout()
+        settings.addWidget(QLabel("字号"))
+        self.font_size_combo = QComboBox()
+        self.font_size_combo.addItems([str(n) for n in range(10, 49)])
+        self.font_size_combo.setCurrentText(str(self._config.get("font_size", 17)))
+        self.font_size_combo.currentTextChanged.connect(self._set_toolbar_font)
+        settings.addWidget(self.font_size_combo)
+        settings.addWidget(QLabel("透明度"))
+        self.opacity_slider = QSlider(Qt.Horizontal)
+        self.opacity_slider.setRange(20, 100)
+        self.opacity_slider.setValue(round(self._config.get("window_opacity", 1.0) * 100))
+        self.opacity_slider.setMinimumWidth(70)
+        self.opacity_slider.valueChanged.connect(self._on_opacity_change)
+        settings.addWidget(self.opacity_slider, 1)
+        self.btn_always_top = QToolButton()
+        self.btn_always_top.setText("置顶")
+        self.btn_always_top.setCheckable(True)
+        self.btn_always_top.setChecked(self._config.get("always_on_top", False))
+        self.btn_always_top.toggled.connect(self._toggle_always_top)
+        settings.addWidget(self.btn_always_top)
+        layout.addLayout(settings)
+        actions = QHBoxLayout()
+        for label, callback in [("打开", self.open_local_file), ("搜索", self.show_search_dialog),
+                                ("目录", self._toggle_toc), ("上一章", self._prev_chapter),
+                                ("下一章", self._next_chapter), ("主题", self._show_menu),
+                                ("设置", self.show_settings)]:
+            button = QToolButton()
+            button.setText(label)
+            button.clicked.connect(callback)
+            actions.addWidget(button)
+        actions.addStretch()
+        layout.addLayout(actions)
+        self._root_layout.addWidget(self.control_panel)
+
+    def _set_toolbar_font(self, text):
+        self._config["font_size"] = int(text)
+        self.reader.set_font_size(int(text))
+
+    def _on_opacity_change(self, value):
+        self._config["window_opacity"] = value / 100
+        self.setWindowOpacity(value / 100)
+
+    def _toggle_always_top(self, active):
+        self._config["always_on_top"] = active
+        visible = self.isVisible()
+        self.setWindowFlag(Qt.WindowStaysOnTopHint, active)
+        if visible:
+            self.show()
 
     def _tb_style(self, t, btn):
         is_close = btn is self.title_close_btn
@@ -427,8 +481,13 @@ class MainWindow(QMainWindow):
         sidebar_visible = t["show_sidebar"] and not self._stealth
         title_visible = t.get("show_titlebar", True) and not self._stealth
         self.sidebar.setVisible(sidebar_visible)
-        if not t["office_skin"]:
-            self._title_bar.setVisible(title_visible)
+        self._title_bar.setVisible(title_visible)
+        self.control_panel.setVisible(not self._stealth)
+        self.control_panel.setStyleSheet(
+            f"QWidget {{ background: {t['surface']}; color: {t['text']}; }}"
+            f"QToolButton {{ padding: 5px; border: 1px solid {t['border']}; border-radius: 4px; }}"
+            f"QToolButton:hover, QToolButton:checked {{ background: {t['accent_light']}; }}"
+        )
 
     def _setup_tray(self):
         if not QSystemTrayIcon.isSystemTrayAvailable():
@@ -492,6 +551,7 @@ class MainWindow(QMainWindow):
         tb_vis = t.get("show_titlebar", True) and not self._stealth
         self.sidebar.setVisible(sb_vis)
         self._title_bar.setVisible(tb_vis)
+        self.control_panel.setVisible(not self._stealth)
         self.chapter_list.setVisible(self._toc_visible and not self._stealth)
         self.sidebar.btn_stealth.setChecked(self._stealth)
         self.reader.set_stealth_mode(self._stealth)
@@ -649,6 +709,7 @@ class MainWindow(QMainWindow):
         sz = max(10, min(48, sz))
         self._config["font_size"] = sz
         self.reader.set_font_size(sz)
+        self.font_size_combo.setCurrentText(str(sz))
 
     def _cycle_font(self):
         self.show_settings()
@@ -718,6 +779,14 @@ class MainWindow(QMainWindow):
         self.reader.set_bg_color(cfg.get("bg_color", THEMES["default"]["reader_bg"]))
         self.reader.set_line_spacing(cfg.get("line_spacing", 1.8))
         self.setWindowOpacity(cfg.get("window_opacity", 1.0))
+        self.font_size_combo.blockSignals(True)
+        self.font_size_combo.setCurrentText(str(cfg.get("font_size", 17)))
+        self.font_size_combo.blockSignals(False)
+        self.opacity_slider.blockSignals(True)
+        self.opacity_slider.setValue(round(cfg.get("window_opacity", 1.0) * 100))
+        self.opacity_slider.blockSignals(False)
+        self.btn_always_top.setChecked(cfg.get("always_on_top", False))
+        self._toggle_always_top(cfg.get("always_on_top", False))
 
     def _save_config(self):
         self._config["window_size"] = (self.width(), self.height())
