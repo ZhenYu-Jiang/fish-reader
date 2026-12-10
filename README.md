@@ -5,7 +5,7 @@
 ## 运行
 
 安装 Python 3，执行 `python -m pip install -r requirements.txt`，然后运行 `python main.py`。
-Windows 可双击 run.bat；优先使用项目 .venv，否则使用 PATH 中的 Python。
+本机 start.bat / run.bat 启动原有 dist 版本；run-dev.bat 启动开发源码，优先使用项目 .venv，否则使用 PATH 中的 Python。仓库不包含 dist。详见 DEVELOPMENT.md。
 
 ## 阅读操作
 

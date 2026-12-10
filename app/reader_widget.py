@@ -1,4 +1,5 @@
 from html import escape
+from contextlib import contextmanager
 from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QTextBrowser,
                              QPushButton, QSlider, QLabel, QScrollBar,
                              QFrame, QSizePolicy, QListWidget, QListWidgetItem,
@@ -221,7 +222,21 @@ class ReaderWidget(QWidget):
         # Manual scrolling must never skip the final paragraph.
         pass
 
+    @contextmanager
+    def defer_style(self):
+        self._style_depth = getattr(self, "_style_depth", 0) + 1
+        try:
+            yield
+        finally:
+            self._style_depth -= 1
+            if self._style_depth == 0 and getattr(self, "_style_pending", False):
+                self._style_pending = False
+                self._refresh_style()
+
     def _refresh_style(self):
+        if getattr(self, "_style_depth", 0):
+            self._style_pending = True
+            return
         sb = self.text_browser.verticalScrollBar()
         ratio = sb.value() / max(1, sb.maximum())
         self.apply_style()

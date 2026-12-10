@@ -1,4 +1,5 @@
 import os
+from functools import wraps
 from PyQt5.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                              QPushButton, QLabel, QApplication, QSplitter,
                              QFileDialog, QMessageBox, QMenu, QAction,
@@ -244,6 +245,14 @@ class ReaderPage(QWidget):
         super().mouseReleaseEvent(event)
 
 
+def batch_reader_style(method):
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        with self.reader.defer_style():
+            return method(self, *args, **kwargs)
+    return wrapped
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -449,6 +458,7 @@ class MainWindow(QMainWindow):
                 background: {t['danger'] if is_close else t['accent_light']}; }}
         """
 
+    @batch_reader_style
     def _apply_theme(self, key):
         t = THEMES.get(key, THEMES["default"])
         self._config["theme"] = key
@@ -767,6 +777,7 @@ class MainWindow(QMainWindow):
         menu.addAction("× 关闭", self.close_app)
         menu.exec_(QCursor.pos())
 
+    @batch_reader_style
     def _apply_config(self):
         cfg = self._config
         theme_key = cfg.get("theme", "default")
