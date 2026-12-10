@@ -1,0 +1,17 @@
+# Local books, settings, history, backups and generated files
+/data/
+/backups/
+/dist/
+/build/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+*.log
+*.pem
+*.key
+.idea/
+.vscode/
+/start.bat
